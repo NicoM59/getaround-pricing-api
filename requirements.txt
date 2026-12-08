@@ -1,0 +1,10 @@
+pandas
+openpyxl
+matplotlib
+scikit-learn
+joblib
+fastapi
+uvicorn
+pydantic
+streamlit
+gradio
