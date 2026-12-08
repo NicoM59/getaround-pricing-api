@@ -17,17 +17,52 @@ MODEL_PATH = BASE_DIR / "model" / "pricing_rf.joblib"
 ZIP_PATH = BASE_DIR / "model" / "pricing_rf.zip"
 
 
+def find_model_file() -> Path | None:
+  candidates = [
+      MODEL_PATH,
+      BASE_DIR / "pricing_rf.joblib",
+      BASE_DIR / "src" / "model" / "pricing_rf.joblib",
+  ]
+  for candidate in candidates:
+    if candidate.exists():
+      return candidate
+  for joblib_file in BASE_DIR.rglob("*.joblib"):
+    return joblib_file
+  return None
+
+
+def find_zip_archive() -> Path | None:
+  candidates = [
+      ZIP_PATH,
+      BASE_DIR / "pricing_rf.zip",
+      BASE_DIR / "src" / "model" / "pricing_rf.zip",
+  ]
+  for candidate in candidates:
+    if candidate.exists():
+      return candidate
+  for zip_file in BASE_DIR.rglob("*.zip"):
+    return zip_file
+  return None
+
+
 def load_model_bundle():
-  if not MODEL_PATH.exists():
-    if not ZIP_PATH.exists():
+  model_file = find_model_file()
+  if model_file is None:
+    archive = find_zip_archive()
+    if archive is None:
       raise FileNotFoundError(
-          f"Ni le modèle ({MODEL_PATH}) ni l'archive ({ZIP_PATH}) n'ont été"
-          " trouvés."
+          f"Ni le modèle ({MODEL_PATH}) ni aucune archive .zip n'ont été"
+          " trouvés dans le dépôt."
       )
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(ZIP_PATH, "r") as zf:
+    with zipfile.ZipFile(archive, "r") as zf:
       zf.extractall(MODEL_PATH.parent)
-  return joblib.load(MODEL_PATH)
+    model_file = find_model_file()
+    if model_file is None:
+      raise FileNotFoundError(
+          "Archive extraite mais aucun fichier .joblib trouvé."
+      )
+  return joblib.load(model_file)
 
 
 bundle = load_model_bundle()
