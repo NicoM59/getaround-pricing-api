@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List
+import zipfile
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -11,8 +12,25 @@ app = FastAPI(
     version="1.0.0",
 )
 
-MODEL_PATH = Path(__file__).resolve().parent / "model" / "pricing_rf.joblib"
-bundle = joblib.load(MODEL_PATH)
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "model" / "pricing_rf.joblib"
+ZIP_PATH = BASE_DIR / "model" / "pricing_rf.zip"
+
+
+def load_model_bundle():
+  if not MODEL_PATH.exists():
+    if not ZIP_PATH.exists():
+      raise FileNotFoundError(
+          f"Ni le modèle ({MODEL_PATH}) ni l'archive ({ZIP_PATH}) n'ont été"
+          " trouvés."
+      )
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(ZIP_PATH, "r") as zf:
+      zf.extractall(MODEL_PATH.parent)
+  return joblib.load(MODEL_PATH)
+
+
+bundle = load_model_bundle()
 model = bundle["model"]
 feature_cols = bundle["columns"]
 
